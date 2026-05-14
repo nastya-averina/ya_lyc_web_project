@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Мероприятия{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow"><i data-lucide="calendar-check"></i> Администрирование</span>
+    <h1 class="page-title">Мероприятия</h1>
+    <p class="page-subtitle">Создание, фильтрация и управление публичными ссылками.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('admin.create_event') }}"><i data-lucide="plus"></i> Создать мероприятие</a>
+</div>
+
+<section class="soft-card p-4 mb-4">
+  <form class="row g-3 align-items-end">
+    <div class="col-lg-6">
+      <label class="form-label">Поиск</label>
+      <input class="form-control" name="q" value="{{ request.args.get('q','') }}" placeholder="Название мероприятия">
+    </div>
+    <div class="col-lg-4">
+      <label class="form-label">Тип</label>
+      <select class="form-select" name="type">
+        <option value="">Все типы</option>
+        <option value="limited" {% if request.args.get('type')=='limited' %}selected{% endif %}>Ограниченные места</option>
+        <option value="open" {% if request.args.get('type')=='open' %}selected{% endif %}>Открытая запись</option>
+        <option value="slot_based" {% if request.args.get('type')=='slot_based' %}selected{% endif %}>Запись по слотам</option>
+        <option value="teacher_open" {% if request.args.get('type')=='teacher_open' %}selected{% endif %}>Приём сотрудника</option>
+      </select>
+    </div>
+    <div class="col-lg-2"><button class="btn btn-light w-100"><i data-lucide="search"></i> Найти</button></div>
+  </form>
+</section>
+
+<section class="soft-card">
+  <div class="card-header-clean">
+    <b>Список мероприятий</b>
+    <span class="badge-soft badge-blue">{{ events|length }} записей</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table align-middle admin-events-table">
+      <thead>
+      <tr><th>Название</th><th>Дата</th><th>Тип</th><th>Записи</th><th>Ссылка</th><th class="text-end">Действия</th></tr>
+      </thead>
+      <tbody>
+      {% for e in events %}
+        {% set public_link = url_for('public.event_detail', public_token=e.public_token, _external=True) %}
+        <tr>
+          <td><b>{{ e.title }}</b><div class="text-muted small">{{ e.category.name }}</div></td>
+          <td>{{ e.start_datetime.strftime('%d.%m.%Y') }}<div class="text-muted small">{{ e.start_datetime.strftime('%H:%M') }}</div></td>
+          <td><span class="badge-soft badge-violet">{{ e.event_type }}</span></td>
+          <td><span class="badge-soft badge-green">{{ e.active_registrations_count }}</span></td>
+          <td>
+            <div class="link-copy-row">
+              <div class="copy-field" title="{{ public_link }}">{{ public_link }}</div>
+              <button class="icon-action" type="button" data-copy-link="{{ public_link }}" title="Скопировать ссылку" aria-label="Скопировать ссылку"><i data-lucide="copy"></i></button>
+            </div>
+          </td>
+          <td class="text-end">
+            <div class="icon-actions">
+              <a class="icon-action" href="{{ url_for('admin.event_registrations', event_id=e.id) }}" title="Записи" aria-label="Записи"><i data-lucide="list-checks"></i></a>
+              <a class="icon-action" href="{{ url_for('admin.edit_event', event_id=e.id) }}" title="Изменить" aria-label="Изменить"><i data-lucide="pencil"></i></a>
+              <form method="post" action="{{ url_for('admin.delete_event', event_id=e.id) }}" onsubmit="return confirm('Удалить мероприятие?')">
+                <button class="icon-action danger" title="Удалить" aria-label="Удалить"><i data-lucide="trash-2"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6"><div class="empty-state">Мероприятий пока нет.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-copy-link]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const value = button.dataset.copyLink || '';
+      try {
+        await navigator.clipboard.writeText(value);
+        button.classList.add('copied');
+        const oldTitle = button.getAttribute('title');
+        button.setAttribute('title', 'Скопировано');
+        setTimeout(() => { button.classList.remove('copied'); button.setAttribute('title', oldTitle || 'Скопировать ссылку'); }, 1200);
+      } catch (e) {
+        const input = document.createElement('input');
+        input.value = value;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+      }
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow"><i data-lucide="sparkles"></i> Школьные события</span>
+    <h1 class="page-title">Главная панель</h1>
+    <p class="page-subtitle">Единый стартовый экран администратора: события, сотрудники, записи и быстрые действия.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('admin.create_event') }}"><i data-lucide="plus"></i> Создать мероприятие</a>
+</div>
+
+<div class="stat-grid mb-4">
+  <div class="stat-card"><div class="stat-icon"><i data-lucide="calendar-check"></i></div><div><div class="stat-value">{{ events_count }}</div><div class="stat-label">Мероприятия</div></div></div>
+  <div class="stat-card"><div class="stat-icon green"><i data-lucide="users-round"></i></div><div><div class="stat-value">{{ employees_count }}</div><div class="stat-label">Сотрудники</div></div></div>
+  <div class="stat-card"><div class="stat-icon orange"><i data-lucide="user-round"></i></div><div><div class="stat-value">{{ users_count }}</div><div class="stat-label">Внешние пользователи</div></div></div>
+</div>
+
+<div class="two-col">
+  <section class="soft-card">
+    <div class="card-header-clean">
+      <div><b>Последние мероприятия</b><div class="form-hint">Быстрый переход к записям и редактированию.</div></div>
+      <a class="subtle-link" href="{{ url_for('admin.events') }}">Все мероприятия</a>
+    </div>
+    <div class="p-3 event-list">
+      {% for event in events %}
+      <div class="event-item">
+        <div class="event-date">{{ event.start_datetime.strftime('%d') }}<small>{{ event.start_datetime.strftime('%m.%Y') }}</small></div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between gap-3 flex-wrap"><b>{{ event.title }}</b><span class="badge-soft badge-blue">{{ event.category.name }}</span></div>
+          <div class="text-muted small mt-1">{{ event.start_datetime.strftime('%H:%M') }}–{{ event.end_datetime.strftime('%H:%M') }}</div>
+          <div class="quick-actions mt-3">
+            <a class="btn btn-light btn-sm" href="{{ url_for('admin.event_registrations', event_id=event.id) }}"><i data-lucide="list-checks"></i> Записи</a>
+            <a class="btn btn-light btn-sm" href="{{ url_for('admin.edit_event', event_id=event.id) }}"><i data-lucide="pencil"></i> Изменить</a>
+          </div>
+        </div>
+      </div>
+      {% else %}<div class="empty-state">Мероприятия ещё не созданы.</div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="soft-card hero-card p-4">
+    <span class="eyebrow"><i data-lucide="route"></i> Порядок работы</span>
+    <h2 class="mb-3">Событие без путаницы</h2>
+    <div class="flow-steps">
+      <div><b>01</b><span>Добавьте сотрудников и выдайте временные пароли</span></div>
+      <div><b>02</b><span>Создайте мероприятие и выберите формат записи</span></div>
+      <div><b>03</b><span>Передайте ссылку и выгрузите записи в Excel</span></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

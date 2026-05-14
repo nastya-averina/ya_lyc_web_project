@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}{% if event %}Редактировать{% else %}Новое мероприятие{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow"><i data-lucide="calendar-plus"></i> {% if event %}Редактирование{% else %}Создание{% endif %}</span>
+    <h1 class="page-title">{% if event %}Редактировать мероприятие{% else %}Новое мероприятие{% endif %}</h1>
+    <p class="page-subtitle">Форма разбита по шагам: сначала смысл события, затем время, формат записи и сотрудники.</p>
+  </div>
+  <a class="btn btn-light" href="{{ url_for('admin.events') }}"><i data-lucide="arrow-left"></i> Назад</a>
+</div>
+
+<form method="post" class="event-builder">
+  <section class="soft-card p-4">
+    <div class="step-title"><span>1</span><div><b>Что создаём</b><small>Название, категория и описание для публичной страницы</small></div></div>
+    <div class="event-main-grid">
+      <div>
+        <label class="form-label">Название мероприятия</label>
+        <input class="form-control form-control-lg" name="title" required placeholder="Например: Консультация по математике" value="{{ event.title if event else '' }}">
+      </div>
+      <div>
+        <label class="form-label">Категория</label>
+        <select class="form-select form-select-lg" name="category_id" required>{% for c in categories %}<option value="{{ c.id }}" {% if event and event.category_id==c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+      </div>
+      <div class="description-row">
+        <label class="form-label">Описание</label>
+        <textarea class="form-control" name="description" rows="4" placeholder="Коротко объясните, для кого событие и что будет происходить">{{ event.description if event else '' }}</textarea>
+      </div>
+      <div class="description-row">
+        <label class="form-label">Адрес / код карты</label>
+        <textarea class="form-control" name="address" rows="3" placeholder="Можно указать обычный адрес или вставить iframe-код из Яндекс.Карт">{{ event.address if event else '' }}</textarea>
+        <div class="form-hint">На странице регистрации iframe-карта будет показана красиво, обычный текст — как адрес.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="soft-card p-4">
+    <div class="step-title"><span>2</span><div><b>Когда проводится</b><small>Дата и общий временной интервал</small></div></div>
+    <div class="row g-3">
+      <div class="col-md-4"><label class="form-label">Дата</label><input class="form-control" type="date" name="date" required value="{{ event.start_datetime.strftime('%Y-%m-%d') if event else '' }}"></div>
+      <div class="col-md-4"><label class="form-label">Начало</label><input class="form-control" type="time" name="start_time" required value="{{ event.start_datetime.strftime('%H:%M') if event else '' }}"></div>
+      <div class="col-md-4"><label class="form-label">Окончание</label><input class="form-control" type="time" name="end_time" required value="{{ event.end_datetime.strftime('%H:%M') if event else '' }}"></div>
+    </div>
+  </section>
+
+  <section class="soft-card p-4">
+    <div class="step-title"><span>3</span><div><b>Как идёт запись</b><small>Выберите один понятный сценарий</small></div></div>
+    {% if event %}
+      <div class="muted-box"><b>Тип записи уже задан:</b> {{ event.event_type }}. Для безопасности тип не меняется при редактировании, чтобы не сломать существующие записи и слоты.</div>
+    {% else %}
+      <div class="type-grid" data-event-type-grid>
+        <label class="type-card"><input type="radio" name="event_type" value="limited" checked><span><i data-lucide="ticket-check"></i><b>Ограниченные места</b><small>Один общий лимит участников</small></span></label>
+        <label class="type-card"><input type="radio" name="event_type" value="open"><span><i data-lucide="unlock"></i><b>Открытая запись</b><small>Без лимита мест</small></span></label>
+        <label class="type-card"><input type="radio" name="event_type" value="slot_based"><span><i data-lucide="timer"></i><b>Запись по слотам</b><small>Выбор сотрудника и времени</small></span></label>
+        <label class="type-card"><input type="radio" name="event_type" value="teacher_open"><span><i data-lucide="user-round-check"></i><b>Приём сотрудника</b><small>Запись к выбранному сотруднику</small></span></label>
+      </div>
+    {% endif %}
+
+    <div class="row g-3 mt-1">
+      <div class="col-md-4" data-field="capacity"><label class="form-label">Лимит мест</label><input class="form-control" type="number" min="1" name="capacity" placeholder="Например: 30" value="{{ event.capacity if event and event.capacity else '' }}"></div>
+      <div class="col-md-4 d-flex align-items-end"><label class="muted-box d-block w-100"><input class="form-check-input me-2" type="checkbox" name="requires_auth" {% if event is none or event.requires_auth %}checked{% endif %}> Требовать вход в аккаунт</label></div>
+      {% if event %}<div class="col-md-4 d-flex align-items-end"><label class="muted-box d-block w-100"><input class="form-check-input me-2" type="checkbox" name="is_active" {% if event.is_active %}checked{% endif %}> Мероприятие активно</label></div>{% endif %}
+    </div>
+  </section>
+
+  <section class="soft-card p-4" data-block="employees">
+    <div class="step-title"><span>4</span><div><b>Сотрудники</b><small>Можно выбрать одного или несколько ответственных за мероприятие</small></div></div>
+
+    <div class="employee-toolbar">
+      <div class="employee-search-wrap">
+        <i data-lucide="search"></i>
+        <input class="form-control" type="search" data-employee-search placeholder="Быстрый поиск по ФИО, должности, предмету, зданию или кабинету">
+      </div>
+      <div class="selected-counter"><span data-selected-employees-count>0</span> выбрано</div>
+    </div>
+
+    <div class="employee-table-wrap">
+      <table class="employee-select-table">
+        <thead>
+        <tr>
+          <th class="check-col"><input class="form-check-input" type="checkbox" data-check-visible-employees title="Выбрать видимых"></th>
+          <th>ФИО</th>
+          <th>Должность</th>
+          <th>Предмет</th>
+          <th>Здание</th>
+          <th>Кабинет</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for emp in employees %}
+          <tr data-employee-row data-search="{{ (emp.full_name ~ ' ' ~ emp.position ~ ' ' ~ (emp.subject or '') ~ ' ' ~ (emp.building or '') ~ ' ' ~ (emp.cabinet or ''))|lower }}">
+            <td class="check-col"><input class="form-check-input" type="checkbox" name="employee_ids" value="{{ emp.id }}" {% if selected_employee_ids and emp.id in selected_employee_ids %}checked{% endif %}></td>
+            <td><b>{{ emp.full_name }}</b></td>
+            <td>{{ emp.position }}</td>
+            <td>{{ emp.subject or '—' }}</td>
+            <td>{{ emp.building or '—' }}</td>
+            <td>{{ emp.cabinet or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6"><div class="empty-state">Сначала добавьте сотрудников.</div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if not event %}
+  <section class="soft-card p-4" data-block="slots">
+    <div class="step-title"><span>5</span><div><b>Слоты и повторение</b><small>Появляется только для формата «Запись по слотам»</small></div></div>
+    <div class="row g-3">
+      <div class="col-md-4"><label class="form-label">Длительность слота, минут</label><input class="form-control" type="number" min="5" step="5" name="slot_duration" placeholder="20"></div>
+      <div class="col-md-4 d-flex align-items-end"><label class="muted-box d-block w-100"><input class="form-check-input me-2" type="checkbox" name="recurrence_enabled" data-recurrence-toggle> Повторять еженедельно</label></div>
+      <div class="col-md-4" data-recurrence-field><label class="form-label">Дни недели</label><select class="form-select" name="weekdays" multiple><option value="mon">Пн</option><option value="tue">Вт</option><option value="wed">Ср</option><option value="thu">Чт</option><option value="fri">Пт</option><option value="sat">Сб</option><option value="sun">Вс</option></select></div>
+      <div class="col-md-6" data-recurrence-field><label class="form-label">Начало периода</label><input class="form-control" type="date" name="recurrence_start"></div>
+      <div class="col-md-6" data-recurrence-field><label class="form-label">Конец периода</label><input class="form-control" type="date" name="recurrence_end"></div>
+      <div class="col-12" data-recurrence-field><label class="form-label">Исключённые даты</label><textarea class="form-control" name="exception_dates" rows="2" placeholder="Каждая дата с новой строки: 2026-05-20"></textarea></div>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="sticky-actions soft-card p-3">
+    <a class="btn btn-light" href="{{ url_for('admin.events') }}">Отмена</a>
+    <button class="btn btn-primary"><i data-lucide="save"></i> Сохранить мероприятие</button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  const radios = document.querySelectorAll('input[name="event_type"]');
+  const capacity = document.querySelector('[data-field="capacity"]');
+  const slots = document.querySelector('[data-block="slots"]');
+  const recurrenceToggle = document.querySelector('[data-recurrence-toggle]');
+  const recurrenceFields = document.querySelectorAll('[data-recurrence-field]');
+  function typeValue(){ return document.querySelector('input[name="event_type"]:checked')?.value || '{{ event.event_type if event else "limited" }}'; }
+  function refreshType(){
+    const t = typeValue();
+    if(capacity) capacity.style.display = t === 'limited' ? '' : 'none';
+    if(slots) slots.style.display = t === 'slot_based' ? '' : 'none';
+  }
+  function refreshRecurrence(){
+    const show = recurrenceToggle?.checked;
+    recurrenceFields.forEach(el => el.style.display = show ? '' : 'none');
+  }
+  radios.forEach(r => r.addEventListener('change', refreshType));
+  recurrenceToggle?.addEventListener('change', refreshRecurrence);
+  refreshType(); refreshRecurrence();
+
+  const employeeSearch = document.querySelector('[data-employee-search]');
+  const employeeRows = Array.from(document.querySelectorAll('[data-employee-row]'));
+  const checkVisible = document.querySelector('[data-check-visible-employees]');
+  const selectedCounter = document.querySelector('[data-selected-employees-count]');
+  const employeeChecks = Array.from(document.querySelectorAll('input[name="employee_ids"]'));
+
+  function refreshSelectedCount(){
+    if(selectedCounter) selectedCounter.textContent = employeeChecks.filter(item => item.checked).length;
+  }
+  function refreshEmployeeFilter(){
+    const query = (employeeSearch?.value || '').trim().toLowerCase();
+    employeeRows.forEach(row => {
+      row.style.display = row.dataset.search.includes(query) ? '' : 'none';
+    });
+    if(checkVisible) checkVisible.checked = false;
+  }
+  employeeSearch?.addEventListener('input', refreshEmployeeFilter);
+  employeeChecks.forEach(item => item.addEventListener('change', refreshSelectedCount));
+  checkVisible?.addEventListener('change', () => {
+    employeeRows.forEach(row => {
+      if(row.style.display !== 'none') {
+        const checkbox = row.querySelector('input[name="employee_ids"]');
+        if(checkbox) checkbox.checked = checkVisible.checked;
+      }
+    });
+    refreshSelectedCount();
+  });
+  refreshEmployeeFilter();
+  refreshSelectedCount();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Школьные события{% endblock %}
+{% block content %}
+<section class="soft-card hero-card p-5 mb-4">
+  <span class="eyebrow"><i data-lucide="sparkles"></i> Школьные мероприятия</span>
+  <h1 class="page-title">Добро пожаловать в Школьные события!</h1>
+  <p class="page-subtitle fs-5">Система записи на школьные мероприятия, консультации и приёмы сотрудников.</p>
+  <div class="quick-actions mt-4">
+    {% if current_user.is_authenticated %}
+      {% if current_user.role == 'admin' %}<a class="btn btn-primary" href="{{ url_for('admin.dashboard') }}">Открыть панель</a>{% endif %}
+      {% if current_user.role == 'teacher' %}<a class="btn btn-primary" href="{{ url_for('teacher.events') }}">Мои мероприятия</a>{% endif %}
+      {% if current_user.role == 'student' %}<a class="btn btn-primary" href="{{ url_for('student.profile') }}">Мои записи</a>{% endif %}
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Войти</a>
+      <a class="btn btn-light" href="{{ url_for('auth.register') }}">Создать аккаунт</a>
+    {% endif %}
+  </div>
+</section>
+<div class="row g-4">
+  <div class="col-lg-4"><div class="stat-card"><span class="stat-icon"><i data-lucide="calendar-plus"></i></span><div><div class="stat-value">01</div><div class="stat-label">Создайте мероприятие</div></div></div></div>
+  <div class="col-lg-4"><div class="stat-card"><span class="stat-icon green"><i data-lucide="link"></i></span><div><div class="stat-value">02</div><div class="stat-label">Отправьте публичную ссылку</div></div></div></div>
+  <div class="col-lg-4"><div class="stat-card"><span class="stat-icon orange"><i data-lucide="file-spreadsheet"></i></span><div><div class="stat-value">03</div><div class="stat-label">Выгрузите записи в Excel</div></div></div></div>
+</div>
+{% endblock %}

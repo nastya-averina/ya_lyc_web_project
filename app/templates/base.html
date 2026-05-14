@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Школьные события{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/main.css') }}" rel="stylesheet">
+</head>
+<body>
+<div class="app-shell{% if not current_user.is_authenticated %} no-sidebar{% endif %}">
+  {% if current_user.is_authenticated %}
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('admin.dashboard') if current_user.is_authenticated and current_user.role == 'admin' else url_for('public.index') }}">
+      <span class="brand-icon"><i data-lucide="calendar-days"></i></span>
+      <span>Школьные события</span>
+    </a>
+    <div class="nav-caption">Навигация</div>
+    <nav class="side-nav">
+      {% if current_user.is_authenticated and current_user.role == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}"><i data-lucide="home"></i><span>Главная</span></a>
+        <a href="{{ url_for('admin.events') }}"><i data-lucide="calendar-check"></i><span>Мероприятия</span></a>
+        <a href="{{ url_for('admin.employees') }}"><i data-lucide="users-round"></i><span>Сотрудники</span></a>
+        <a href="{{ url_for('admin.categories') }}"><i data-lucide="tags"></i><span>Категории</span></a>
+        <a href="{{ url_for('admin.users') }}"><i data-lucide="shield-user"></i><span>Пользователи</span></a>
+      {% else %}
+        <a href="{{ url_for('public.index') }}"><i data-lucide="home"></i><span>Главная</span></a>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.role == 'teacher' %}
+        <a href="{{ url_for('teacher.events') }}"><i data-lucide="briefcase-business"></i><span>Мои мероприятия</span></a>
+      {% elif current_user.is_authenticated and current_user.role != 'admin' %}
+        <a href="{{ url_for('student.profile') }}"><i data-lucide="user-round-check"></i><span>Мои записи</span></a>
+      {% endif %}
+    </nav>
+  </aside>
+  {% endif %}
+  <div class="page-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn d-lg-none" type="button" data-sidebar-toggle><i data-lucide="menu"></i></button>
+        <div class="topbar-title">{% block page_hint %}Платформа записи на школьные события{% endblock %}</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" type="button"><i data-lucide="bell"></i></button>
+        {% if current_user.is_authenticated %}
+          <div class="user-pill">
+            <span class="avatar">{{ current_user.full_name[:1] }}</span>
+            <div class="user-meta"><b>{{ current_user.full_name }}</b><small>{{ current_user.role }}</small></div>
+          </div>
+          <a class="btn btn-light btn-sm" href="{{ url_for('auth.logout') }}">Выйти</a>
+        {% else %}
+          <a class="btn btn-light btn-sm" href="{{ url_for('auth.login') }}">Вход</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Регистрация</a>
+        {% endif %}
+      </div>
+    </header>
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show soft-alert" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  lucide.createIcons();
+  document.querySelector('[data-sidebar-toggle]')?.addEventListener('click', () => document.body.classList.toggle('sidebar-open'));
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

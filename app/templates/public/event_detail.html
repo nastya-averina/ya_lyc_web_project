@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block page_hint %}<a class="subtle-link" href="{{ url_for('public.index') }}">← Назад</a>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow"><i data-lucide="calendar-check"></i>{{ event.category.name }}</span>
+    <h1 class="page-title">{{ event.title }}</h1>
+    <p class="page-subtitle">{{ event.start_datetime.strftime('%d.%m.%Y') }} · {{ event.start_datetime.strftime('%H:%M') }} — {{ event.end_datetime.strftime('%H:%M') }}</p>
+  </div>
+  <span class="badge-soft badge-blue">{{ event.event_type }}</span>
+</div>
+
+{% if event.event_type == event_types.SLOT_BASED %}
+  <section class="soft-card p-4 public-booking-card slot-page-card">
+    <div class="booking-layout slot-two-column-layout">
+      <div class="booking-info slot-main-panel">
+        <h2 class="section-title"><i data-lucide="info"></i>Информация</h2>
+        <p class="text-muted">{{ event.description or 'Описание не указано.' }}</p>
+        <div class="row g-3 mt-2">
+          <div class="col-md-6"><div class="muted-box"><b>Дата</b><br>{{ event.start_datetime.strftime('%d.%m.%Y') }}</div></div>
+          <div class="col-md-6"><div class="muted-box"><b>Время</b><br>{{ event.start_datetime.strftime('%H:%M') }} — {{ event.end_datetime.strftime('%H:%M') }}</div></div>
+          <div class="col-md-6"><div class="muted-box"><b>Тип записи</b><br>Индивидуальная запись по слотам</div></div>
+          <div class="col-md-6"><div class="muted-box"><b>Свободные слоты</b><br>{{ available_slots|length }}</div></div>
+        </div>
+        {% if event.address %}
+          <h2 class="section-title mt-4"><i data-lucide="map-pin"></i>Адрес</h2>
+          <div class="map-card">
+            {% if '<iframe' in event.address %}
+              {{ event.address|safe }}
+            {% else %}
+              <div class="address-text"><i data-lucide="map-pinned"></i><span>{{ event.address }}</span></div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if event.employee_links %}
+          <h2 class="section-title mt-4"><i data-lucide="users-round"></i>Сотрудники и свободное время</h2>
+        {% endif %}
+
+        {% if available_slots %}
+          <div class="employee-slot-list wide-slot-list">
+            {% for employee_name, slots in available_slots|groupby('employee.full_name') %}
+              {% set first_slot = slots|first %}
+              <div class="employee-slot-card">
+                <div class="employee-slot-head">
+                  <span class="stat-icon"><i data-lucide="user-round"></i></span>
+                  <div>
+                    <b>{{ employee_name }}</b>
+                    <div class="text-muted small">{{ first_slot.employee.position }}{% if first_slot.employee.subject %} · {{ first_slot.employee.subject }}{% endif %}{% if first_slot.employee.building %} · {{ first_slot.employee.building }}{% endif %}{% if first_slot.employee.cabinet %} · каб. {{ first_slot.employee.cabinet }}{% endif %}</div>
+                  </div>
+                </div>
+                <div class="slot-chip-grid">
+                  {% for slot in slots %}
+                    <label class="slot-chip">
+                      <input form="slot-booking-form" type="radio" name="slot_id" value="{{ slot.id }}" required>
+                      <span>{{ slot.start_datetime.strftime('%H:%M') }}–{{ slot.end_datetime.strftime('%H:%M') }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="alert alert-danger soft-alert mt-3">Свободных слотов нет.</div>
+        {% endif %}
+      </div>
+
+      <aside class="booking-form slot-side-form">
+        <form id="slot-booking-form" method="post" action="{{ url_for('public.register_to_event', public_token=event.public_token) }}">
+          <div class="booking-form-head">
+            <span class="stat-icon"><i data-lucide="pen-line"></i></span>
+            <div>
+              <h2>Запись</h2>
+              <p>Заполните контакты и выберите слот в центральном блоке.</p>
+            </div>
+          </div>
+
+          {% if not event.requires_auth and not current_user.is_authenticated %}
+            <div class="guest-fields-grid">
+              <div><label class="form-label">ФИО</label><input class="form-control" name="guest_name" autocomplete="name" required></div>
+              <div><label class="form-label">Email</label><input class="form-control" type="email" name="guest_email" autocomplete="email" required></div>
+              <div><label class="form-label">Телефон</label><input class="form-control" name="guest_phone" autocomplete="tel" required></div>
+            </div>
+          {% endif %}
+
+          <div class="mt-3"><label class="form-label">Комментарий</label><textarea class="form-control" name="comment" rows="3" placeholder="Можно оставить пожелание или дополнительную информацию"></textarea></div>
+          <button class="btn btn-primary w-100 mt-3" {% if not available_slots %}disabled{% endif %}><i data-lucide="check-circle-2"></i>Записаться</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+{% else %}
+<div class="two-col">
+  <section class="soft-card p-4">
+    <h2 class="section-title"><i data-lucide="info"></i>Информация</h2>
+    <p class="text-muted">{{ event.description or 'Описание не указано.' }}</p>
+    <div class="row g-3 mt-2">
+      <div class="col-md-6"><div class="muted-box"><b>Дата</b><br>{{ event.start_datetime.strftime('%d.%m.%Y') }}</div></div>
+      <div class="col-md-6"><div class="muted-box"><b>Время</b><br>{{ event.start_datetime.strftime('%H:%M') }} — {{ event.end_datetime.strftime('%H:%M') }}</div></div>
+      <div class="col-md-6"><div class="muted-box"><b>Тип записи</b><br>{% if event.requires_auth %}Только через аккаунт{% else %}Доступна гостевая запись{% endif %}</div></div>
+      <div class="col-md-6"><div class="muted-box"><b>Места</b><br>{% if event.event_type == event_types.LIMITED %}{{ event.free_places }} из {{ event.capacity }}{% else %}По правилам события{% endif %}</div></div>
+    </div>
+    {% if event.address %}
+      <h2 class="section-title mt-4"><i data-lucide="map-pin"></i>Адрес</h2>
+      <div class="map-card">
+        {% if '<iframe' in event.address %}
+          {{ event.address|safe }}
+        {% else %}
+          <div class="address-text"><i data-lucide="map-pinned"></i><span>{{ event.address }}</span></div>
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if event.employee_links %}
+      <h2 class="section-title mt-4"><i data-lucide="users-round"></i>Сотрудники</h2>
+      <div class="event-list">
+        {% for link in event.employee_links %}
+          <div class="event-item"><span class="stat-icon"><i data-lucide="user-round"></i></span><div><b>{{ link.employee.full_name }}</b><div class="text-muted small">{{ link.employee.position }}{% if link.employee.subject %} · {{ link.employee.subject }}{% endif %}{% if link.employee.building %} · {{ link.employee.building }}{% endif %}{% if link.employee.cabinet %} · каб. {{ link.employee.cabinet }}{% endif %}</div></div></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+  <aside class="soft-card p-4 sticky-lg-top top-gap">
+    <h2 class="section-title"><i data-lucide="pen-line"></i>Запись</h2>
+    {% if event.event_type == event_types.LIMITED and event.is_full %}
+      <div class="alert alert-danger soft-alert">Свободных мест больше нет.</div>
+      <button class="btn btn-secondary w-100" disabled>Запись закрыта</button>
+    {% elif event.requires_auth and not current_user.is_authenticated %}
+      <div class="alert alert-warning soft-alert">Для записи нужно войти или зарегистрироваться.</div>
+      <a class="btn btn-primary w-100 mb-2" href="{{ url_for('auth.login') }}">Войти</a>
+      <a class="btn btn-light w-100" href="{{ url_for('auth.register') }}">Регистрация</a>
+    {% else %}
+      <form method="post" action="{{ url_for('public.register_to_event', public_token=event.public_token) }}">
+        {% if not event.requires_auth and not current_user.is_authenticated %}
+          <div class="mb-3"><label class="form-label">ФИО</label><input class="form-control" name="guest_name" autocomplete="name" required></div>
+          <div class="mb-3"><label class="form-label">Email</label><input class="form-control" type="email" name="guest_email" autocomplete="email" required></div>
+          <div class="mb-3"><label class="form-label">Телефон</label><input class="form-control" name="guest_phone" autocomplete="tel" required></div>
+        {% endif %}
+        {% if event.event_type == event_types.TEACHER_OPEN %}
+          <div class="mb-3"><label class="form-label">Сотрудник</label><select class="form-select" name="employee_id" required>{% for link in event.employee_links %}<option value="{{ link.employee_id }}">{{ link.employee.full_name }}</option>{% endfor %}</select></div>
+        {% endif %}
+        <div class="mb-3"><label class="form-label">Комментарий</label><textarea class="form-control" name="comment" rows="3"></textarea></div>
+        <button class="btn btn-primary w-100">Записаться</button>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

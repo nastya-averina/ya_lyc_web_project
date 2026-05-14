@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <span class="eyebrow"><i data-lucide="shield-user"></i> Внешние пользователи</span>
+    <h1 class="page-title">Пользователи</h1>
+    <p class="page-subtitle">Родители, ученики и другие пользователи вне сотрудников школы. Сотрудники управляются отдельно в разделе «Сотрудники».</p>
+  </div>
+</div>
+
+<section class="soft-card">
+  <div class="card-header-clean">
+    <div>
+      <b>Список пользователей</b>
+      <div class="form-hint">Можно изменить ФИО, email, роль, активность или удалить пользователя.</div>
+    </div>
+    <span class="badge-soft badge-blue">{{ users|length }} пользователей</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table align-middle users-admin-table">
+      <thead>
+        <tr>
+          <th>ФИО ↑</th>
+          <th>Email</th>
+          <th>Роль</th>
+          <th>Статус</th>
+          <th>Создан</th>
+          <th class="text-end">Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><b>{{ u.full_name }}</b></td>
+          <td>{{ u.email }}</td>
+          <td>
+            <span class="badge-soft {% if u.role == roles.ADMIN %}badge-violet{% else %}badge-blue{% endif %}">
+              {% if u.role == roles.ADMIN %}Администратор{% elif u.role == roles.STUDENT %}Пользователь{% else %}{{ u.role }}{% endif %}
+            </span>
+          </td>
+          <td>
+            <span class="badge-soft {% if u.is_active %}badge-green{% else %}badge-red{% endif %}">
+              {{ 'Активен' if u.is_active else 'Отключен' }}
+            </span>
+          </td>
+          <td>{{ u.created_at.strftime('%d.%m.%Y') }}</td>
+          <td class="text-end">
+            <div class="icon-actions">
+              <button class="icon-action" type="button" title="Редактировать" data-bs-toggle="modal" data-bs-target="#editUser{{ u.id }}">
+                <i data-lucide="pencil"></i>
+              </button>
+              <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" onsubmit="return confirm('Удалить пользователя {{ u.full_name }}? Его прошлые записи останутся в истории как гостевые.');">
+                <button class="icon-action danger" type="submit" title="Удалить" {% if current_user.id == u.id %}disabled{% endif %}>
+                  <i data-lucide="trash-2"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="empty-state">Внешних пользователей пока нет.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% for u in users %}
+<div class="modal fade" id="editUser{{ u.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content soft-card">
+      <form method="post" action="{{ url_for('admin.edit_user', user_id=u.id) }}">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title">Редактировать пользователя</h5>
+            <div class="form-hint">Изменение внешней учётной записи без затрагивания сотрудников.</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">ФИО</label>
+              <input class="form-control" name="full_name" value="{{ u.full_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email</label>
+              <input class="form-control" type="email" name="email" value="{{ u.email }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Роль</label>
+              <select class="form-select" name="role" required>
+                <option value="{{ roles.STUDENT }}" {% if u.role == roles.STUDENT %}selected{% endif %}>Пользователь / родитель / ученик</option>
+                <option value="{{ roles.ADMIN }}" {% if u.role == roles.ADMIN %}selected{% endif %}>Администратор</option>
+              </select>
+              <div class="form-hint">Сотрудники не выбираются здесь — они создаются в разделе «Сотрудники».</div>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <label class="muted-box d-block w-100 mb-0">
+                <input class="form-check-input me-2" type="checkbox" name="is_active" {% if u.is_active %}checked{% endif %}>
+                Пользователь активен
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button class="btn btn-outline-danger" formaction="{{ url_for('admin.delete_user', user_id=u.id) }}" formmethod="post" {% if current_user.id == u.id %}disabled{% endif %} onclick="return confirm('Удалить пользователя {{ u.full_name }}?')">
+            <i data-lucide="trash-2"></i> Удалить
+          </button>
+          <div>
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+            <button class="btn btn-primary"><i data-lucide="save"></i> Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
